@@ -27,16 +27,24 @@ export const METHODS = ['口座振替', '振込用紙', 'クレジットカー�
 // 金額を毎月固定にしているか（未設定の古いデータは家賃・ネットを固定とみなす）
 export const isFixedAmount = (b) => b.fixedAmount ?? CARRY_AMOUNT.includes(b.category);
 
-// 毎月の支払日（payDay: 1〜31 か 'end' = 月末）から、その月の日付を作る
-export function dueDateFor(month, payDay) {
+// 家賃はその月に払い、光熱費などそれ以外はその月の分を翌月に払う
+export const paysNextMonth = (category) => category !== 'rent';
+
+// 毎月の支払日（payDay: 1〜31 か 'end' = 月末）から期限の日付を作る（家賃以外は翌月の日付）
+export function dueDateFor(month, payDay, category) {
   if (!payDay) return null;
-  const [y, m] = month.split('-').map(Number);
+  const due = paysNextMonth(category) ? shiftMonth(month, 1) : month;
+  const [y, m] = due.split('-').map(Number);
   const lastDay = new Date(y, m, 0).getDate();
   const day = payDay === 'end' ? lastDay : Math.min(Number(payDay), lastDay);
-  return `${month}-${String(day).padStart(2, '0')}`;
+  return `${due}-${String(day).padStart(2, '0')}`;
 }
 
-export const payDayLabel = (payDay) => (payDay === 'end' ? '毎月末' : payDay ? `毎月${payDay}日` : '');
+export const payDayLabel = (payDay, category) => {
+  if (!payDay) return '';
+  const base = paysNextMonth(category) ? '翌月' : '毎月';
+  return payDay === 'end' ? `${base}末` : `${base}${payDay}日`;
+};
 
 export const cat = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES.at(-1);
 const catIndex = (id) => CATEGORIES.indexOf(cat(id));
@@ -115,13 +123,12 @@ const shortDate = (d) => `${Number(d.slice(5, 7))}/${Number(d.slice(8, 10))}`;
 // 2人が同時に開いても二重に作られないよう、トランザクションで1回だけ実行する。
 async function setupMonth(month, store) {
   const prevSnap = await getDocs(col('months', shiftMonth(month, -1), 'bills'));
-  const [y, m] = month.split('-').map(Number);
-  const lastDay = new Date(y, m, 0).getDate();
   const items = {};
   prevSnap.docs.forEach((d) => {
     const b = d.data();
     const id = FIXED.includes(b.category) && !items[b.category] ? b.category : d.id;
-    const day = b.dueDate ? Math.min(Number(b.dueDate.slice(8, 10)), lastDay) : null;
+    // 支払日の設定がない古いデータは、先月の期限の日にちを使う
+    const payDay = b.payDay || (b.dueDate ? Number(b.dueDate.slice(8, 10)) : null);
     const fixed = isFixedAmount(b);
     items[id] = {
       category: b.category,
@@ -132,7 +139,7 @@ async function setupMonth(month, store) {
       payDay: b.payDay || null,
       fixedNote: b.fixedNote || '',
       payer: b.payer || null,
-      dueDate: b.payDay ? dueDateFor(month, b.payDay) : day ? `${month}-${String(day).padStart(2, '0')}` : null,
+      dueDate: dueDateFor(month, payDay, b.category),
       note: '',
       order: b.order ?? catIndex(b.category),
     };
@@ -236,7 +243,7 @@ async function applyToLaterMonths(month, billId, bill, store) {
       payDay: bill.payDay,
       fixedAmount: bill.fixedAmount,
       fixedNote: bill.fixedNote,
-      ...(bill.payDay ? { dueDate: dueDateFor(m, bill.payDay) } : {}),
+      ...(bill.payDay ? { dueDate: dueDateFor(m, bill.payDay, bill.category) } : {}),
       ...(bill.fixedAmount ? { amount: bill.amount } : {}),
       updatedAt: serverTimestamp(), updatedBy: store.user.uid,
     });
@@ -298,6 +305,17 @@ export function mount(el, { store }) {
     setupMonth(month, store).catch((err) => toast(`項目の作成に失敗しました (${err.code})`));
   }
 
+  // 以前の決まり（期限をその月にしていた）で保存された未払いの期限を、今の決まりに直す
+  function fixDueDates(snap) {
+    const m = month;
+    snap.docs.forEach((d) => {
+      const b = d.data();
+      if (b.paid || !b.payDay) return;
+      const due = dueDateFor(m, b.payDay, b.category);
+      if (b.dueDate !== due) updateDoc(d.ref, { dueDate: due }).catch(() => {});
+    });
+  }
+
   // 選択中の月のデータをリアルタイム購読（相手の変更も即座に反映される）
   function listen() {
     unsubMonth.forEach((u) => u());
@@ -312,7 +330,10 @@ export function mount(el, { store }) {
       onSnapshot(billsRef(), opts, (snap) => {
         bills = sortBills(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
         // キャッシュだけの結果では「空」と判断しない
-        if (!snap.metadata.fromCache) loaded.bills = true;
+        if (!snap.metadata.fromCache) {
+          loaded.bills = true;
+          fixDueDates(snap);
+        }
         render();
         maybeSetup();
       }, (err) => toast(`読み込みに失敗しました (${err.code})`)),
@@ -634,7 +655,7 @@ export function mount(el, { store }) {
             <span>メモ（毎月共通）</span>
             <input name="fixedNote" value="${esc(b.fixedNote || '')}" maxlength="100" placeholder="引き落とし口座、契約番号など">
           </label>
-          <p class="field-hint muted">支払い方法・支払日・固定の金額・毎月共通のメモは、来月以降にも引き継がれます。</p>
+          <p class="field-hint muted">家賃以外（光熱費など）はその月の分を翌月に払うため、期限は翌月の支払日になります。支払い方法・支払日・固定の金額・毎月共通のメモは、来月以降にも引き継がれます。</p>
           <label class="field">
             <span>メモ（この月だけ）</span>
             <input name="note" value="${esc(b.note || '')}" maxlength="100" placeholder="検針期間、今月だけの事情など">
@@ -802,7 +823,7 @@ export function mount(el, { store }) {
         name: f.name.value.trim() || cat(category).label,
         amount,
         ...recurring,
-        dueDate: dueDateFor(editMonth, payDay),
+        dueDate: dueDateFor(editMonth, payDay, category),
         payer: f.payer.value || (paid ? store.user.uid : null),
         paid,
         settled,

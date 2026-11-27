@@ -303,7 +303,7 @@ function paintMonths(p, months, store) {
       ? p.text(`毎月 ${yen(b.amount)}`, right, top + 32, { size: 17, weight: 700, align: 'right' })
       : p.text('金額は月ごと', right, top + 31, { color: C.muted, align: 'right' });
     p.text(b.name || c.label, x, top + 32, { size: 17, weight: 700, max: right - x - aw - 16 });
-    const day = payDayLabel(b.payDay) || (b.dueDate ? `毎月${Number(b.dueDate.slice(8, 10))}日ごろ` : '');
+    const day = payDayLabel(b.payDay, b.category) || (b.dueDate ? `毎月${Number(b.dueDate.slice(8, 10))}日ごろ` : '');
     const meta = [
       day ? { text: `支払日 ${day}`, weight: 700 } : { text: '支払日 未設定', color: C.muted },
       { text: b.method || '支払い方法 未設定', color: b.method ? C.text : C.muted },
