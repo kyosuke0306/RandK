@@ -3,6 +3,10 @@
 カップル2人用の家計共有アプリ。ビルドなしの静的サイト（ES Modules）+ Firebase（Google ログイン・Firestore）。
 GitHub Pages（`main` / root）で https://kyosuke0306.github.io/RandK/ に公開している。
 
+## 話し方（ユーザーの指示）
+
+ユーザーへの返事・説明は、いつも日本語で書く。
+
 ## 修正を反映するとき（ユーザーの指示）
 
 修正してテストが通ったら、確認を取らずに `main` へ反映して公開する。
