@@ -31,7 +31,7 @@ export const isFixedAmount = (b) => b.fixedAmount ?? CARRY_AMOUNT.includes(b.cat
 export const DUE_OFFSETS = [
   { value: 0, label: 'その月' },
   { value: 1, label: '翌月' },
-  { value: 2, label: '2カ月後' },
+  { value: 2, label: '翌々月（2カ月後）' },
 ];
 // 設定がない項目の初期値：家賃はその月、電気代は2カ月後、それ以外は翌月
 export const defaultDueOffset = (category) => (category === 'rent' ? 0 : category === 'electricity' ? 2 : 1);
@@ -50,8 +50,8 @@ export function dueDateFor(month, payDay, offset = 0) {
 export const payDayLabel = (payDay, offset = 0) => {
   if (!payDay) return '';
   if (!offset) return payDay === 'end' ? '毎月末' : `毎月${payDay}日`;
-  const base = offset === 1 ? '翌月' : `${offset}カ月後の`;
-  return payDay === 'end' ? `${base}${offset === 1 ? '' : '月'}末` : `${base}${payDay}日`;
+  const base = offset === 1 ? '翌月' : offset === 2 ? '翌々月' : `${offset}カ月後`;
+  return payDay === 'end' ? `${base}末` : `${base}${payDay}日`;
 };
 
 export const cat = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES.at(-1);
@@ -672,7 +672,7 @@ export function mount(el, { store }) {
             <span>メモ（毎月共通）</span>
             <input name="fixedNote" value="${esc(b.fixedNote || '')}" maxlength="100" placeholder="引き落とし口座、契約番号など">
           </label>
-          <p class="field-hint muted">期限は「支払う月」の支払日になります（例：11月分を2カ月後に払うなら1月の支払日）。支払い方法・支払日・固定の金額・毎月共通のメモは、来月以降にも引き継がれます。</p>
+          <p class="field-hint muted">期限は「支払う月」の支払日になります（例：11月分を翌々月に払うなら1月の支払日）。支払い方法・支払日・固定の金額・毎月共通のメモは、来月以降にも引き継がれます。</p>
           <label class="field">
             <span>メモ（この月だけ）</span>
             <input name="note" value="${esc(b.note || '')}" maxlength="100" placeholder="検針期間、今月だけの事情など">
