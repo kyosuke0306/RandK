@@ -27,23 +27,31 @@ export const METHODS = ['口座振替', '振込用紙', 'クレジットカー�
 // 金額を毎月固定にしているか（未設定の古いデータは家賃・ネットを固定とみなす）
 export const isFixedAmount = (b) => b.fixedAmount ?? CARRY_AMOUNT.includes(b.category);
 
-// 家賃はその月に払い、光熱費などそれ以外はその月の分を翌月に払う
-export const paysNextMonth = (category) => category !== 'rent';
+// その月の分を何カ月後に払うか（dueOffset: 0 = その月、1 = 翌月、2 = 2カ月後）
+export const DUE_OFFSETS = [
+  { value: 0, label: 'その月' },
+  { value: 1, label: '翌月' },
+  { value: 2, label: '2カ月後' },
+];
+// 設定がない項目の初期値：家賃はその月、電気代は2カ月後、それ以外は翌月
+export const defaultDueOffset = (category) => (category === 'rent' ? 0 : category === 'electricity' ? 2 : 1);
+export const dueOffset = (b) => b.dueOffset ?? defaultDueOffset(b.category);
 
-// 毎月の支払日（payDay: 1〜31 か 'end' = 月末）から期限の日付を作る（家賃以外は翌月の日付）
-export function dueDateFor(month, payDay, category) {
+// 毎月の支払日（payDay: 1〜31 か 'end' = 月末）から、offset カ月後の期限の日付を作る
+export function dueDateFor(month, payDay, offset = 0) {
   if (!payDay) return null;
-  const due = paysNextMonth(category) ? shiftMonth(month, 1) : month;
+  const due = shiftMonth(month, offset);
   const [y, m] = due.split('-').map(Number);
   const lastDay = new Date(y, m, 0).getDate();
   const day = payDay === 'end' ? lastDay : Math.min(Number(payDay), lastDay);
   return `${due}-${String(day).padStart(2, '0')}`;
 }
 
-export const payDayLabel = (payDay, category) => {
+export const payDayLabel = (payDay, offset = 0) => {
   if (!payDay) return '';
-  const base = paysNextMonth(category) ? '翌月' : '毎月';
-  return payDay === 'end' ? `${base}末` : `${base}${payDay}日`;
+  if (!offset) return payDay === 'end' ? '毎月末' : `毎月${payDay}日`;
+  const base = offset === 1 ? '翌月' : `${offset}カ月後の`;
+  return payDay === 'end' ? `${base}${offset === 1 ? '' : '月'}末` : `${base}${payDay}日`;
 };
 
 export const cat = (id) => CATEGORIES.find((c) => c.id === id) || CATEGORIES.at(-1);
@@ -137,9 +145,10 @@ async function setupMonth(month, store) {
       fixedAmount: fixed,
       method: b.method || null,
       payDay: b.payDay || null,
+      dueOffset: dueOffset(b),
       fixedNote: b.fixedNote || '',
       payer: b.payer || null,
-      dueDate: dueDateFor(month, payDay, b.category),
+      dueDate: dueDateFor(month, payDay, dueOffset(b)),
       note: '',
       order: b.order ?? catIndex(b.category),
     };
@@ -147,6 +156,7 @@ async function setupMonth(month, store) {
   FIXED.forEach((c) => {
     items[c] ??= {
       category: c, name: cat(c).label, amount: null, fixedAmount: CARRY_AMOUNT.includes(c), method: null, payDay: null,
+      dueOffset: defaultDueOffset(c),
       fixedNote: '', payer: null, dueDate: null, note: '', order: catIndex(c),
     };
   });
@@ -241,9 +251,10 @@ async function applyToLaterMonths(month, billId, bill, store) {
     batch.update(snap.ref, {
       method: bill.method,
       payDay: bill.payDay,
+      dueOffset: bill.dueOffset,
       fixedAmount: bill.fixedAmount,
       fixedNote: bill.fixedNote,
-      ...(bill.payDay ? { dueDate: dueDateFor(m, bill.payDay, bill.category) } : {}),
+      ...(bill.payDay ? { dueDate: dueDateFor(m, bill.payDay, bill.dueOffset) } : {}),
       ...(bill.fixedAmount ? { amount: bill.amount } : {}),
       updatedAt: serverTimestamp(), updatedBy: store.user.uid,
     });
@@ -311,7 +322,7 @@ export function mount(el, { store }) {
     snap.docs.forEach((d) => {
       const b = d.data();
       if (b.paid || !b.payDay) return;
-      const due = dueDateFor(m, b.payDay, b.category);
+      const due = dueDateFor(m, b.payDay, dueOffset(b));
       if (b.dueDate !== due) updateDoc(d.ref, { dueDate: due }).catch(() => {});
     });
   }
@@ -652,10 +663,16 @@ export function mount(el, { store }) {
             </label>
           </div>
           <label class="field">
+            <span>支払う月 <small class="muted">その月の分をいつ払うか</small></span>
+            <select name="dueOffset">
+              ${DUE_OFFSETS.map((o) => `<option value="${o.value}" ${o.value === dueOffset(b) ? 'selected' : ''}>${o.label}</option>`).join('')}
+            </select>
+          </label>
+          <label class="field">
             <span>メモ（毎月共通）</span>
             <input name="fixedNote" value="${esc(b.fixedNote || '')}" maxlength="100" placeholder="引き落とし口座、契約番号など">
           </label>
-          <p class="field-hint muted">家賃以外（光熱費など）はその月の分を翌月に払うため、期限は翌月の支払日になります。支払い方法・支払日・固定の金額・毎月共通のメモは、来月以降にも引き継がれます。</p>
+          <p class="field-hint muted">期限は「支払う月」の支払日になります（例：11月分を2カ月後に払うなら1月の支払日）。支払い方法・支払日・固定の金額・毎月共通のメモは、来月以降にも引き継がれます。</p>
           <label class="field">
             <span>メモ（この月だけ）</span>
             <input name="note" value="${esc(b.note || '')}" maxlength="100" placeholder="検針期間、今月だけの事情など">
@@ -779,7 +796,10 @@ export function mount(el, { store }) {
     form.addEventListener('change', (e) => {
       if (e.target.name === 'category') {
         f.name.placeholder = cat(e.target.value).label;
-        if (isNew) f.fixedAmount.checked = CARRY_AMOUNT.includes(e.target.value);
+        if (isNew) {
+          f.fixedAmount.checked = CARRY_AMOUNT.includes(e.target.value);
+          f.dueOffset.value = defaultDueOffset(e.target.value);
+        }
       }
       // 精算済みなら支払済みでもある
       if (e.target.name === 'settled' && f.settled.checked) f.paid.checked = true;
@@ -811,10 +831,11 @@ export function mount(el, { store }) {
       const settled = paid && f.settled.checked;
       const payDay = f.payDay.value === 'end' ? 'end' : Number(f.payDay.value) || null;
       const recurring = {
-        method: f.method.value || null, payDay, fixedAmount: f.fixedAmount.checked, fixedNote: f.fixedNote.value.trim(),
+        method: f.method.value || null, payDay, dueOffset: Number(f.dueOffset.value), fixedAmount: f.fixedAmount.checked, fixedNote: f.fixedNote.value.trim(),
       };
       const recurringChanged = !isNew && (recurring.method !== (b.method || null)
         || recurring.payDay !== (b.payDay || null)
+        || recurring.dueOffset !== dueOffset(b)
         || recurring.fixedAmount !== isFixedAmount(b)
         || recurring.fixedNote !== (b.fixedNote || '')
         || (recurring.fixedAmount && amount !== (b.amount ?? null)));
@@ -823,7 +844,7 @@ export function mount(el, { store }) {
         name: f.name.value.trim() || cat(category).label,
         amount,
         ...recurring,
-        dueDate: dueDateFor(editMonth, payDay, category),
+        dueDate: dueDateFor(editMonth, payDay, recurring.dueOffset),
         payer: f.payer.value || (paid ? store.user.uid : null),
         paid,
         settled,

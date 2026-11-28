@@ -3,7 +3,7 @@ import {
 } from '../firebase.js';
 import { icon } from '../icons.js';
 import { esc, yen, monthKey, todayStr, monthLabel, toast } from '../util.js';
-import { cat, summarize, settleResultHtml, dueDateFor } from './money.js';
+import { cat, summarize, settleResultHtml, dueDateFor, dueOffset } from './money.js';
 import { dayLabel, timeLabel, sortEvents } from './calendar.js';
 import { sortTodos } from './todo.js';
 
@@ -91,7 +91,7 @@ export function mount(el, { store, views, navigate }) {
   function upcomingBills() {
     const list = data.bills.filter((b) => !b.paid)
       // 支払日が決まっていれば、今の決まり（家賃以外は翌月）で期限を出す
-      .map((b) => (b.payDay ? { ...b, dueDate: dueDateFor(month, b.payDay, b.category) } : b))
+      .map((b) => (b.payDay ? { ...b, dueDate: dueDateFor(month, b.payDay, dueOffset(b)) } : b))
       .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'))
       .slice(0, 4);
     if (!list.length) return '';
