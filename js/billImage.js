@@ -171,6 +171,70 @@ function summaryCard(p, y, { label, total, sub, rows }) {
   return y + h + 16;
 }
 
+// 家賃を除いた項目
+const withoutRent = (bills) => bills.filter((b) => b.category !== 'rent');
+const hasRent = (bills) => bills.some((b) => b.category === 'rent' && Number(b.amount));
+
+// 1人あたりの金額（2人なら負担割合で分けた額、そうでなければ半分）
+const perPerson = (s) => (s.rows ? s.rows.map((r) => r.burden) : [Math.round(s.total / 2)]);
+const personHeads = (s, p) => (s.rows
+  ? s.rows.map((r) => ({ text: r.name, color: p.tone(r.uid) }))
+  : [{ text: '1人あたり', color: C.muted }]);
+
+// 月ごとの合計と1人あたり（家賃を含む／除く）の表
+function perPersonTable(p, y, months, store) {
+  const all = months.map((m) => summarize(m.bills, store));
+  const noRent = months.map((m) => summarize(withoutRent(m.bills), store));
+  const heads = personHeads(all.at(-1), p);
+  const groups = [
+    { label: '家賃を含む', sums: all, color: C.primary },
+    { label: '家賃を除く', sums: noRent, color: C.warn },
+  ];
+  const cols = 1 + heads.length; // 合計 + 人数
+  const monthColW = 64;
+  const tx = PAD + IN;
+  const tableW = W - PAD * 2 - IN * 2;
+  const colW = (tableW - monthColW) / (cols * groups.length);
+  const colRight = (g, i) => tx + monthColW + colW * (g * cols + i + 1) - 4;
+  const headH = 58;
+  const rowH = 36;
+  const tableH = headH + (months.length + (months.length > 1 ? 1 : 0)) * rowH + 10;
+  p.rect(PAD, y, W - PAD * 2, tableH, 18, C.card);
+  groups.forEach((g, gi) => {
+    const gx = tx + monthColW + colW * gi * cols;
+    p.rect(gx + 6, y + 12, colW * cols - 8, 22, 8, gi ? C.warnSoft : C.primarySoft);
+    p.text(g.label, gx + 2 + (colW * cols) / 2, y + 27, { size: 12, weight: 700, color: g.color, align: 'center' });
+    [{ text: '合計', color: C.muted }, ...heads].forEach((hd, i) => {
+      p.text(hd.text, colRight(gi, i), y + 50, { size: 12, weight: 700, color: hd.color, align: 'right', max: colW - 8 });
+    });
+  });
+  let ry = y + headH;
+  const row = (label, values, color, bold) => {
+    p.text(label, tx, ry + 23, { size: 14, weight: 700, color });
+    values.forEach((vs, gi) => vs.forEach((v, i) => {
+      p.text(yen(v), colRight(gi, i), ry + 23, {
+        size: i === 0 ? 14 : 13, weight: i === 0 || bold ? 700 : 600, color: color || C.text, align: 'right', max: colW - 4,
+      });
+    }));
+    ry += rowH;
+  };
+  months.forEach(({ month }, mi) => {
+    if (mi % 2 === 0) p.rect(PAD + 8, ry, W - PAD * 2 - 16, rowH, 10, C.noteBg);
+    row(monthText(month, months), groups.map((g) => [g.sums[mi].total, ...perPerson(g.sums[mi])]));
+  });
+  if (months.length > 1) {
+    p.hline(tx, ry, tableW);
+    const avg = (list) => list.reduce((a, v) => a + v, 0) / months.length;
+    row('平均', groups.map((g) => [
+      avg(g.sums.map((x) => x.total)),
+      ...heads.map((_, i) => avg(g.sums.map((x) => perPerson(x)[i] || 0))),
+    ]), C.primary, true);
+  }
+  const note = all.at(-1).rows ? '1人あたりは負担割合で分けた金額です' : '1人あたりは合計の半分です';
+  p.text(note, PAD + 4, y + tableH + 18, { size: 11, color: C.muted });
+  return y + tableH + 30;
+}
+
 // ---- 1か月分 ----
 function paintMonth(p, { month, bills }, store, prev) {
   const s = summarize(bills, store);
@@ -180,6 +244,16 @@ function paintMonth(p, { month, bills }, store, prev) {
   y = summaryCard(p, y, {
     label: '合計', total: s.total, sub: `${bills.length}件中 ${s.paidBills.length}件 支払済み`, rows: s.rows,
   });
+  if (hasRent(bills)) {
+    const nr = summarize(withoutRent(bills), store);
+    y = summaryCard(p, y, {
+      label: '家賃を除く合計', total: nr.total, sub: '光熱費・ネットなど', rows: nr.rows,
+    });
+  }
+  if (!s.rows) {
+    y = sectionTitle(p, y, '1人あたり');
+    y = perPersonTable(p, y, [{ month, bills }], store);
+  }
   y = sectionTitle(p, y, '内訳');
 
   const cardTop = y;
@@ -275,6 +349,8 @@ function paintMonths(p, months, store) {
   y = summaryCard(p, y, {
     label: `${months.length}か月の合計`, total, sub: `1か月平均 ${yen(total / months.length)}`, rows,
   });
+  y = sectionTitle(p, y, '月ごとの金額と1人あたり');
+  y = perPersonTable(p, y, months, store);
 
   // 1. 各項目の支払い設定（いちばん新しい月の設定を使う）
   const items = new Map();
