@@ -66,7 +66,7 @@ export async function buildContext(store) {
   });
   if (members.length === 2) {
     const s = computeSettlement({ months: months.map((m, i) => ({ month: m, bills: docs(billSnaps[i]) })), expenses }, store);
-    lines.push('\n## 精算まとめ（固定費の支払済み・未精算と、家計簿の未精算を合わせたもの）');
+    lines.push('\n## 精算（固定費の支払済み・未精算と、家計簿の未精算を合わせたもの）');
     lines.push(s.count
       ? `固定費${s.bills.length}件・立て替え${s.expenses.length}件。${s.net.amount ? `${s.net.debtor.name} → ${s.net.creditor.name} に ${yen(s.net.amount)} 渡せば精算完了` : '貸し借りなし'}`
       : '精算するものはありません');

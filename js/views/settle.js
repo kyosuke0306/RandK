@@ -4,7 +4,7 @@ import { esc, yen, monthLabel, toast } from '../util.js';
 import { cat, settleResultHtml } from './money.js';
 import { subscribeSettlement, computeSettlement, splitOf } from '../settlement.js';
 
-// 精算まとめ：固定費と家計簿（立て替え）の未精算を合わせて、最後にいくら渡せばよいかを出す
+// 精算：固定費と家計簿（立て替え）の未精算を合わせて、最後にいくら渡せばよいかを出す
 export function mount(el, { store, navigate }) {
   let data = null;
 
@@ -30,7 +30,7 @@ export function mount(el, { store, navigate }) {
     const head = `
       <header class="page-head row">
         <button class="icon-btn back" data-act="back" aria-label="戻る">${icon('chevronLeft')}</button>
-        <h1>精算まとめ</h1>
+        <h1>精算</h1>
       </header>`;
     if (store.memberList().length < 2) {
       el.innerHTML = `${head}

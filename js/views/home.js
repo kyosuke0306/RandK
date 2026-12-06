@@ -100,7 +100,7 @@ export function mount(el, { store, views, navigate }) {
       <button class="card settle home-month" data-go="settle">
         <div class="total-row">
           <div>
-            <p class="label">精算まとめ（${parts}）</p>
+            <p class="label">精算（${parts}）</p>
           </div>
           <span class="muted">${icon('chevronRight', 22)}</span>
         </div>

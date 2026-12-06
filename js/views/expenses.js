@@ -114,7 +114,7 @@ export function mount(el, { store, navigate }) {
           </div>` : `
           <p class="home-status ok">${icon('checkCircle', 18)}未精算の立て替えはありません</p>
           <div class="settle-actions">
-            <button class="link-btn" data-act="all-settle">精算まとめを見る ${icon('chevronRight', 14)}</button>
+            <button class="link-btn" data-act="all-settle">精算を見る ${icon('chevronRight', 14)}</button>
           </div>`}
       </div>`;
   }
