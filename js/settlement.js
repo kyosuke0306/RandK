@@ -2,7 +2,7 @@ import { col, onSnapshot, getDocs } from './firebase.js';
 import { monthKey, shiftMonth } from './util.js';
 import { shareFor } from './views/money.js';
 
-// 固定費（months/{YYYY-MM}/bills）と家計簿の立て替え（expenses）の未精算を、まとめて1つの精算額にする。
+// 固定費（months/{YYYY-MM}/bills）と立て替え（expenses）の未精算を、まとめて1つの精算額にする。
 
 // 立て替えの分け方
 export const SPLITS = [

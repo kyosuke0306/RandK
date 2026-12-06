@@ -4,7 +4,7 @@ import { esc, yen, monthLabel, toast } from '../util.js';
 import { cat, settleResultHtml } from './money.js';
 import { subscribeSettlement, computeSettlement, splitOf } from '../settlement.js';
 
-// 精算：固定費と家計簿（立て替え）の未精算を合わせて、最後にいくら渡せばよいかを出す
+// 精算：固定費と立て替えの未精算を合わせて、最後にいくら渡せばよいかを出す
 export function mount(el, { store, navigate }) {
   let data = null;
 
@@ -45,7 +45,7 @@ export function mount(el, { store, navigate }) {
     el.innerHTML = `${head}
       <div class="card settle">
         <div class="card-head">
-          <h2>固定費と家計簿を合わせると</h2>
+          <h2>固定費と立て替えを合わせると</h2>
           <span class="per-person">${s.count}件</span>
         </div>
         ${!s.count
@@ -53,7 +53,7 @@ export function mount(el, { store, navigate }) {
           : `
             ${s.net.amount > 0 ? settleResultHtml(s.net.debtor, s.net.creditor, s.net.amount) : '<p class="settle-result">貸し借りはありません</p>'}
             <table class="settle-table">
-              <thead><tr><th></th><th>固定費</th><th>家計簿</th></tr></thead>
+              <thead><tr><th></th><th>固定費</th><th>立て替え</th></tr></thead>
               <tbody>
                 ${store.memberList().map((m) => `
                   <tr>
@@ -83,7 +83,7 @@ export function mount(el, { store, navigate }) {
           </button>`).join('') : '<p class="muted empty-note">未精算の固定費はありません</p>'}
       </div>
 
-      <h2 class="section-title">家計簿（立て替え）</h2>
+      <h2 class="section-title">立て替え</h2>
       <div class="card upcoming">
         ${s.expenses.length ? s.expenses.map((x) => {
           const payer = store.member(x.payer);

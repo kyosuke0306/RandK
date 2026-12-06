@@ -59,14 +59,14 @@ export async function buildContext(store) {
   });
 
   const expenses = docs(expenseSnap).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  lines.push('\n## 家計簿（立て替えた買い物、新しい順、最大60件）');
+  lines.push('\n## 立て替え（立て替えた買い物、新しい順、最大60件）');
   expenses.slice(0, 60).forEach((e) => {
     lines.push(`- ${e.date} ${e.title || '立て替え'}: ${yen(e.amount)}、立て替えた人: ${name(e.payer)}、分け方: ${splitOf(e).label}`
       + `、相手の負担分 ${yen(expenseOwed(e, store))}、${e.settled ? '精算済み' : '未精算'}${e.receiptCount ? `、写真${e.receiptCount}枚` : ''}${e.note ? `、メモ: ${e.note}` : ''}`);
   });
   if (members.length === 2) {
     const s = computeSettlement({ months: months.map((m, i) => ({ month: m, bills: docs(billSnaps[i]) })), expenses }, store);
-    lines.push('\n## 精算（固定費の支払済み・未精算と、家計簿の未精算を合わせたもの）');
+    lines.push('\n## 精算（固定費の支払済み・未精算と、立て替えの未精算を合わせたもの）');
     lines.push(s.count
       ? `固定費${s.bills.length}件・立て替え${s.expenses.length}件。${s.net.amount ? `${s.net.debtor.name} → ${s.net.creditor.name} に ${yen(s.net.amount)} 渡せば精算完了` : '貸し借りなし'}`
       : '精算するものはありません');

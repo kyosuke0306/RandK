@@ -9,7 +9,7 @@ import {
   SPLITS, splitOf, expenseOwed, isPendingExpense, netOf,
 } from '../settlement.js';
 
-// 家計簿（立て替え）：スーパーなどで立て替えた買い物を、写真と一緒に記録して精算する。
+// 立て替え：スーパーなどで立て替えた買い物を、写真と一緒に記録して精算する。
 // 写真は固定費の領収書と同じく receipts（サムネイル）/ receiptData（拡大用）に、bill: 'expense/{id}' で保存する。
 
 const receiptKey = (id) => `expense/${id}`;
@@ -46,7 +46,7 @@ export function mount(el, { store, navigate }) {
 
   el.innerHTML = `
     <header class="page-head">
-      <h1>家計簿</h1>
+      <h1>立て替え</h1>
       <p class="muted page-sub">立て替えた買い物を写真と一緒に記録して、あとで精算</p>
     </header>
     <section id="summary"></section>

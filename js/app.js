@@ -19,13 +19,13 @@ import * as settingsView from './views/settings.js';
 const VIEWS = [
   { id: 'home', label: 'ホーム', icon: 'home', view: homeView },
   { id: 'money', label: '固定費', icon: 'wallet', desc: '家賃・光熱費の支払い', view: moneyView },
-  { id: 'expenses', label: '家計簿', icon: 'receipt', desc: '立て替えた買い物を写真と記録', view: expensesView },
+  { id: 'expenses', label: '立て替え', icon: 'receipt', desc: '立て替えた買い物を写真と記録', view: expensesView },
   { id: 'todo', label: 'TODO', icon: 'listCheck', desc: '2人のやること', view: todoView },
   { id: 'shopping', label: '買い物', icon: 'cart', desc: '買いたいものをメモ', view: shoppingView },
   { id: 'photos', label: '写真', icon: 'camera', desc: '撮った写真を2人で見る', view: photosView },
   { id: 'calendar', label: '予定', icon: 'calendar', desc: '2人で遊ぶ予定', view: calendarView },
   // tab: false は下のタブに出さない（トップ画面から開く）
-  { id: 'settle', label: '精算', icon: 'swap', desc: '固定費と家計簿をまとめて精算', view: settleView, tab: false },
+  { id: 'settle', label: '精算', icon: 'swap', desc: '固定費と立て替えをまとめて精算', view: settleView, tab: false },
   { id: 'ask', label: '質問', icon: 'sparkle', desc: 'アプリの情報をAIに聞く', view: askView, tab: false },
   { id: 'settings', label: '設定', icon: 'settings', desc: '表示名・負担の割合', view: settingsView, tab: false },
 ];
@@ -121,7 +121,7 @@ function renderLogin() {
     <div class="center-screen">
       <div class="logo-mark">${icon('heart', 32)}</div>
       <h1 class="wordmark">FUTARI</h1>
-      <p class="muted">固定費・家計簿・買い物・写真・予定を2人で共有</p>
+      <p class="muted">固定費・立て替え・買い物・写真・予定を2人で共有</p>
       ${inAppBrowser ? renderInAppWarning() : ''}
       <button class="btn btn-google" id="login">${googleLogo}<span>Googleでログイン</span></button>
     </div>`;

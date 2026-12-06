@@ -45,7 +45,7 @@ export function mount(el, { store, navigate }) {
         ${history.length ? '' : `
           <div class="ask-intro">
             <span class="menu-icon">${icon('sparkle', 24)}</span>
-            <p>固定費・家計簿・買い物・TODO・予定・写真の情報から答えます。</p>
+            <p>固定費・立て替え・買い物・TODO・予定・写真の情報から答えます。</p>
           </div>
           <div class="suggest">
             ${SUGGESTIONS.map((q) => `<button class="chip" data-act="suggest">${esc(q)}</button>`).join('')}

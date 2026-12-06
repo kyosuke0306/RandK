@@ -365,7 +365,7 @@ export function mount(el, { store, navigate }) {
 
   function renderSummary() {
     const s = summarize(bills, store);
-    const allSettleLink = `<button class="link-btn" data-act="all-settle">家計簿の立て替えとまとめて精算 ${icon('chevronRight', 14)}</button>`;
+    const allSettleLink = `<button class="link-btn" data-act="all-settle">立て替えとまとめて精算 ${icon('chevronRight', 14)}</button>`;
     let settleHtml = '';
     if (s.rows && bills.length) {
       let result;

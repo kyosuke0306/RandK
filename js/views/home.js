@@ -90,7 +90,7 @@ export function mount(el, { store, views, navigate }) {
       </button>`;
   }
 
-  // 固定費と家計簿（立て替え）をまとめた精算額
+  // 固定費と立て替えをまとめた精算額
   function settleCard() {
     if (!data.settle?.ready || store.memberList().length < 2) return '';
     const s = computeSettlement(data.settle, store);
