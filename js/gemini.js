@@ -1,6 +1,7 @@
 import { col, getDocs, query, orderBy, limit } from './firebase.js';
 import { monthKey, shiftMonth, todayStr, yen } from './util.js';
 import { cat, summarize, shareFor, isFixedAmount, payDayLabel, dueOffset } from './views/money.js';
+import { computeSettlement, splitOf, expenseOwed } from './settlement.js';
 
 // Gemini の APIキーは、この端末のブラウザにだけ保存する（Firestore やリポジトリには置かない）
 const KEY_STORAGE = 'futari.geminiKey';
@@ -24,8 +25,9 @@ export async function buildContext(store) {
   const now = new Date();
   const thisMonth = monthKey();
   const months = Array.from({ length: 8 }, (_, i) => shiftMonth(thisMonth, i - 6));
-  const [billSnaps, shopping, todos, events, photos] = await Promise.all([
+  const [billSnaps, expenseSnap, shopping, todos, events, photos] = await Promise.all([
     Promise.all(months.map((m) => getDocs(col('months', m, 'bills')))),
+    getDocs(col('expenses')),
     getDocs(col('shopping')),
     getDocs(col('todos')),
     getDocs(col('events')),
@@ -39,7 +41,7 @@ export async function buildContext(store) {
   lines.push(`質問している人: ${store.name(store.user.uid)}`);
   lines.push(`メンバー: ${members.map((m) => `${m.name}（負担割合 ${shareFor(store, m.uid)}%）`).join('、')}`);
 
-  lines.push('\n## 家計簿（月ごと）');
+  lines.push('\n## 固定費（家賃・光熱費など、月ごと）');
   months.forEach((m, i) => {
     const bills = docs(billSnaps[i]);
     if (!bills.length) return;
@@ -55,6 +57,20 @@ export async function buildContext(store) {
       if (s.pending.length && s.amount > 0) lines.push(`  未精算: ${s.debtor.name} → ${s.creditor.name} に ${yen(s.amount)}`);
     }
   });
+
+  const expenses = docs(expenseSnap).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  lines.push('\n## 家計簿（立て替えた買い物、新しい順、最大60件）');
+  expenses.slice(0, 60).forEach((e) => {
+    lines.push(`- ${e.date} ${e.title || '立て替え'}: ${yen(e.amount)}、立て替えた人: ${name(e.payer)}、分け方: ${splitOf(e).label}`
+      + `、相手の負担分 ${yen(expenseOwed(e, store))}、${e.settled ? '精算済み' : '未精算'}${e.receiptCount ? `、写真${e.receiptCount}枚` : ''}${e.note ? `、メモ: ${e.note}` : ''}`);
+  });
+  if (members.length === 2) {
+    const s = computeSettlement({ months: months.map((m, i) => ({ month: m, bills: docs(billSnaps[i]) })), expenses }, store);
+    lines.push('\n## 精算まとめ（固定費の支払済み・未精算と、家計簿の未精算を合わせたもの）');
+    lines.push(s.count
+      ? `固定費${s.bills.length}件・立て替え${s.expenses.length}件。${s.net.amount ? `${s.net.debtor.name} → ${s.net.creditor.name} に ${yen(s.net.amount)} 渡せば精算完了` : '貸し借りなし'}`
+      : '精算するものはありません');
+  }
 
   const shop = docs(shopping);
   lines.push('\n## 買い物リスト');

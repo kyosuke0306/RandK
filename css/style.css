@@ -551,3 +551,17 @@ input[type="date"], input[type="time"] {
 input[type="date"]::-webkit-date-and-time-value,
 input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .field-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+/* ---- 家計簿（立て替え）・精算まとめ ---- */
+.page-sub { margin: 4px 0 0; font-size: 13px; }
+.link-btn {
+  display: inline-flex; align-items: center; gap: 2px; border: 0; background: none; padding: 6px 0;
+  color: var(--primary); font-size: 13px; font-weight: 600;
+}
+.settle .link-btn { margin-top: 8px; }
+.settle-actions .link-btn { margin-top: 0; }
+.bill-body .date-badge { flex-shrink: 0; }
+.settle-mini { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; justify-content: flex-end; font-size: 13px; text-align: right; }
+.settle-mini strong { margin-left: 2px; }
+.empty-note { margin: 0; padding: 12px 16px; font-size: 13px; }
+.home-month.settle .settle-result { margin-top: 4px; }

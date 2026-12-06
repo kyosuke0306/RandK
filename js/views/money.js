@@ -176,7 +176,7 @@ async function setupMonth(month, store) {
 }
 
 // 金額入力用のテンキー（スマホのキーボードを出さない）
-function openKeypad(value, onDone) {
+export function openKeypad(value, onDone) {
   let digits = value ? String(value) : '';
   const dlg = h(`
     <dialog class="keypad">
@@ -263,7 +263,7 @@ async function applyToLaterMonths(month, billId, bill, store) {
   if (count) await batch.commit();
 }
 
-export function mount(el, { store }) {
+export function mount(el, { store, navigate }) {
   let month = sessionStorage.getItem('month') || monthKey();
   let bills = [];
   let monthMeta = {};
@@ -297,6 +297,7 @@ export function mount(el, { store }) {
     if (act === 'setup') setupMonth(month, store).catch((err) => toast(`作成に失敗しました (${err.code})`));
     if (act === 'settle-all') settleAll();
     if (act === 'image') saveImage();
+    if (act === 'all-settle') navigate('settle');
   });
 
   const billsRef = () => col('months', month, 'bills');
@@ -364,6 +365,7 @@ export function mount(el, { store }) {
 
   function renderSummary() {
     const s = summarize(bills, store);
+    const allSettleLink = `<button class="link-btn" data-act="all-settle">家計簿の立て替えとまとめて精算 ${icon('chevronRight', 14)}</button>`;
     let settleHtml = '';
     if (s.rows && bills.length) {
       let result;
@@ -373,11 +375,12 @@ export function mount(el, { store }) {
           <div class="settle-actions">
             <span class="label">未精算 ${s.pending.length}件${s.unpaid ? `（未払い${s.unpaid}件は含みません）` : ''}</span>
             <button class="btn btn-small" data-act="settle-all">${icon('check', 16)}<span>精算済みにする</span></button>
-          </div>`;
+          </div>
+          ${allSettleLink}`;
       } else if (s.allSettled) {
-        result = `<p class="home-status ok">${icon('checkCircle', 18)}この月はすべて精算済み</p>`;
+        result = `<p class="home-status ok">${icon('checkCircle', 18)}この月はすべて精算済み</p>${allSettleLink}`;
       } else {
-        result = `<p class="settle-note">支払済みにすると、ここに精算額が出ます。</p>`;
+        result = `<p class="settle-note">支払済みにすると、ここに精算額が出ます。</p>${allSettleLink}`;
       }
       settleHtml = `
         <div class="card settle">

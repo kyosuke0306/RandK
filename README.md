@@ -1,10 +1,12 @@
 # FUTARI
 
-同棲カップル2人専用の共有アプリ。家計簿・買い物リスト・写真・予定を2人で共有します。
+同棲カップル2人専用の共有アプリ。固定費・家計簿・買い物リスト・写真・予定を2人で共有します。
 
 - Googleアカウントでログイン（許可した2人だけが使える）
 - 片方が編集すると、もう片方の画面にも即座に反映（Firestore のリアルタイム同期）
-- **家計簿**: 毎月 家賃・電気代・ガス代・水道代 を自動で用意。金額（テンキーで入力）、どっちが払ったか、支払済み・精算済み、領収書の写真を記録し、2人で割った金額と精算額を表示
+- **固定費**: 毎月 家賃・電気代・ガス代・水道代 を自動で用意。金額（テンキーで入力）、どっちが払ったか、支払済み・精算済み、領収書の写真を記録し、2人で割った金額と精算額を表示
+- **家計簿**: スーパーなどで立て替えた金額を、レシートや買ったものの写真と一緒に記録。分け方（半分ずつ・全額相手の分・負担の割合）を選んで精算
+- **精算まとめ**: 固定費と家計簿の未精算を合わせて、最後に誰が誰にいくら渡せばよいかを表示。まとめて精算済みにできる（ホームにも表示）
 - **TODO**: 2人のやることを担当・期限つきで管理
 - **AIに質問**: Gemini に家計簿・買い物・TODO・予定・写真の情報について質問できる（APIキーは各自のスマホにだけ保存）
 - **買い物リスト**: 買いたいものをメモして、買ったらチェック
@@ -24,7 +26,8 @@ apps/randk/members/{uid}                 名前・メール（ログイン時に
 apps/randk/settings/main                 shares: { uid: 負担割合% }
 apps/randk/months/{YYYY-MM}              initialized: その月の項目を作成済みか
 apps/randk/months/{YYYY-MM}/bills/{id}   category, name, amount, dueDate, payer, paid, settled, note, receiptCount
-apps/randk/receipts/{id}                 bill（YYYY-MM/billId）, thumb, createdBy, createdMs
+apps/randk/expenses/{id}                 title, date, amount, payer, split（half/other/share）, note, settled, receiptCount
+apps/randk/receipts/{id}                 bill（YYYY-MM/billId か expense/{id}）, thumb, createdBy, createdMs
 apps/randk/receiptData/{id}              data（拡大表示用の領収書画像）
 apps/randk/todos/{id}                    text, done, assignee, due, note, createdBy
 apps/randk/shopping/{id}                 text, done, createdBy
@@ -45,7 +48,10 @@ js/icons.js             SVG アイコン
 js/util.js
 js/image.js             画像の縮小・全画面表示（写真と領収書で共通）
 js/views/home.js        トップ画面（今月の状況・これからの支払い・メニュー）
-js/views/money.js       家計簿（支払い一覧・精算）
+js/views/money.js       固定費（支払い一覧・精算）
+js/views/expenses.js    家計簿（立て替えの記録）
+js/views/settle.js      精算まとめ（固定費と家計簿を合わせた精算）
+js/settlement.js        精算額の計算と、精算に使うデータの購読
 js/views/todo.js        TODO
 js/views/ask.js         AIに質問（トップ画面右上から開く）
 js/gemini.js            Gemini API の呼び出しと、アプリのデータを文章にまとめる処理

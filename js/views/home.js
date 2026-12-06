@@ -4,6 +4,7 @@ import {
 import { icon } from '../icons.js';
 import { esc, yen, monthKey, todayStr, monthLabel, toast } from '../util.js';
 import { cat, summarize, settleResultHtml, dueDateFor, dueOffset } from './money.js';
+import { subscribeSettlement, computeSettlement } from '../settlement.js';
 import { dayLabel, timeLabel, sortEvents } from './calendar.js';
 import { sortTodos } from './todo.js';
 
@@ -20,7 +21,7 @@ export function mount(el, { store, views, navigate }) {
   const month = monthKey();
   const today = todayStr();
   const data = {
-    bills: null, events: null, shopping: null, photos: null, todos: null,
+    bills: null, events: null, shopping: null, photos: null, todos: null, settle: null,
   };
 
   el.addEventListener('click', (e) => {
@@ -44,6 +45,7 @@ export function mount(el, { store, views, navigate }) {
           <button class="icon-btn" data-go="settings" aria-label="設定">${icon('settings', 22)}</button>
         </div>
       </header>
+      ${settleCard()}
       ${data.bills ? monthCard() + upcomingBills() : '<div class="spinner small"></div>'}
       ${nextEvents()}
       ${todoList()}
@@ -65,19 +67,19 @@ export function mount(el, { store, views, navigate }) {
     const s = summarize(bills, store);
     let settle = '';
     if (!bills.length) {
-      settle = '<p class="settle-note">タップして今月の家計簿を開きましょう。</p>';
+      settle = '<p class="settle-note">タップして今月の固定費を開きましょう。</p>';
     } else if (s.allSettled) {
       settle = `<p class="home-status ok">${icon('checkCircle', 18)}すべて精算済み</p>`;
-    } else if (s.rows && s.pending.length && s.amount > 0) {
-      settle = settleResultHtml(s.debtor, s.creditor, s.amount);
     } else if (s.unpaid > 0) {
       settle = `<p class="home-status">${icon('circle', 18)}未払いが${s.unpaid}件あります</p>`;
+    } else if (s.pending.length) {
+      settle = `<p class="home-status">${icon('circle', 18)}未精算が${s.pending.length}件あります</p>`;
     }
     return `
       <button class="card total home-month" data-go="money">
         <div class="total-row">
           <div>
-            <p class="label">${monthLabel(month)}の家計簿</p>
+            <p class="label">${monthLabel(month)}の固定費</p>
             <p class="big">${yen(s.total)}</p>
           </div>
           <span class="muted">${icon('chevronRight', 22)}</span>
@@ -85,6 +87,24 @@ export function mount(el, { store, views, navigate }) {
         <div class="progress"><span style="width:${s.pct}%"></span></div>
         <p class="label">${s.paidBills.length} / ${bills.length} 件 支払済み</p>
         ${settle}
+      </button>`;
+  }
+
+  // 固定費と家計簿（立て替え）をまとめた精算額
+  function settleCard() {
+    if (!data.settle?.ready || store.memberList().length < 2) return '';
+    const s = computeSettlement(data.settle, store);
+    if (!s.count) return '';
+    const parts = [s.bills.length && `固定費${s.bills.length}件`, s.expenses.length && `立て替え${s.expenses.length}件`].filter(Boolean).join('・');
+    return `
+      <button class="card settle home-month" data-go="settle">
+        <div class="total-row">
+          <div>
+            <p class="label">精算まとめ（${parts}）</p>
+          </div>
+          <span class="muted">${icon('chevronRight', 22)}</span>
+        </div>
+        ${s.net.amount > 0 ? settleResultHtml(s.net.debtor, s.net.creditor, s.net.amount) : '<p class="settle-result">貸し借りはありません</p>'}
       </button>`;
   }
 
@@ -203,6 +223,7 @@ export function mount(el, { store, views, navigate }) {
     onSnapshot(col('shopping'), set('shopping'), onErr),
     onSnapshot(col('todos'), set('todos'), onErr),
     onSnapshot(query(col('photos'), orderBy('createdMs', 'desc'), limit(4)), set('photos'), onErr),
+    subscribeSettlement(store, (d) => { data.settle = d; if (d.ready) render(); }),
     store.subscribe(render),
   ];
   render();
